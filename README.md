@@ -2,6 +2,10 @@
 
 Un petit outil qui fabrique une affiche et les étiquettes de prix d'un étal de marché à partir d'un catalogue saisi dans [Ouvretaferme](https://www.ouvretaferme.org).
 
+| L'affiche | La planche d'étiquettes |
+|---|---|
+| <img src="images/affiche.png" alt="Une affiche A4 : le nom de la ferme et du catalogue, puis seize légumes avec leur photo, leur prix et la mention bio" width="380"> | <img src="images/etiquettes.png" alt="Une planche A4 de huit étiquettes à découper, une par légume, avec photo, prix, unité et mention bio" width="380"> |
+
 Vous choisissez un catalogue, et l'outil prépare une page à imprimer en A4 :
 
 - **une affiche** qui liste tous les produits ;
