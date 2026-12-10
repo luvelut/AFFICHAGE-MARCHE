@@ -1,0 +1,14 @@
+# Configuration des étiquettes de marché.
+# Copiez ce fichier, nommez la copie « configuration.txt », puis remplissez-la.
+# Ne partagez jamais configuration.txt : il contient votre clé.
+
+# Adresse de l'API de Ouvretaferme.
+# Pour une structure de test, mettez : https://api.bougetaferme.org/0.1beta
+ADRESSE = https://api.ouvretaferme.org/0.1beta
+
+# Votre clé d'API, créée dans Ouvretaferme, page Données → Intégrations,
+# avec l'accès « Lecture » sur la commercialisation et rien d'autre.
+CLE =
+
+# Le nom de votre ferme, affiché en tête de l'affiche (facultatif).
+NOM_FERME =

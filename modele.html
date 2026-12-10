@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Étiquettes de marché</title>
+<style>
+	:root {
+		--fond: #f7f7f5;
+		--encre: #1f4a52;
+		--vert: #1e8550;
+		--vert-clair: #e4f3ea;
+		--gris: #5b6a6d;
+		--trait: #d9dcdb;
+		--police: "DM Sans", "Hanken Grotesk", "Outfit", "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+	}
+
+	* { box-sizing: border-box; }
+
+	body {
+		margin: 0;
+		font-family: var(--police);
+		color: var(--encre);
+		background: #e9ebe9;
+		display: flex;
+		min-height: 100vh;
+	}
+
+	/* ---------- Le panneau de réglages (jamais imprimé) ---------- */
+
+	#reglages {
+		width: 320px;
+		flex: none;
+		height: 100vh;
+		position: sticky;
+		top: 0;
+		display: flex;
+		flex-direction: column;
+		background: white;
+		border-right: 1px solid var(--trait);
+	}
+
+	#reglages header { padding: 20px 20px 12px; }
+	#reglages h1 { margin: 0; font-size: 20px; line-height: 1.2; }
+	#reglages h1 span { display: block; color: var(--vert); }
+
+	.bloc { padding: 12px 20px; border-top: 1px solid var(--trait); }
+	.bloc > strong { display: block; font-size: 13px; color: var(--gris); margin-bottom: 8px; }
+
+	.choix { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+	.choix label {
+		border: 1px solid var(--trait);
+		border-radius: 10px;
+		padding: 10px 8px;
+		text-align: center;
+		font-weight: 600;
+		font-size: 14px;
+		cursor: pointer;
+	}
+	.choix input { position: absolute; opacity: 0; }
+	.choix label:has(input:checked) { background: var(--encre); border-color: var(--encre); color: white; }
+	.choix label:has(input:focus-visible) { outline: 2px solid var(--vert); outline-offset: 2px; }
+
+	.liens { display: flex; gap: 14px; margin-bottom: 4px; }
+	.liens button {
+		border: 0; background: none; padding: 0;
+		font: inherit; font-size: 13px; color: var(--vert);
+		text-decoration: underline; cursor: pointer;
+	}
+
+	#produits { flex: 1; overflow-y: auto; }
+	#produits label {
+		display: flex; align-items: center; gap: 10px;
+		padding: 7px 0; font-size: 15px; cursor: pointer;
+	}
+	#produits input { width: 18px; height: 18px; accent-color: var(--vert); flex: none; }
+	#produits .nom { flex: 1; }
+	#produits .prix { color: var(--gris); font-size: 13px; white-space: nowrap; }
+	#produits label:has(input:not(:checked)) .nom { color: #9aa5a7; text-decoration: line-through; }
+
+	#imprimer {
+		width: 100%;
+		border: 0; border-radius: 10px;
+		padding: 14px;
+		background: var(--vert); color: white;
+		font: inherit; font-weight: 700; font-size: 16px;
+		cursor: pointer;
+	}
+	#compte { margin: 8px 0 0; font-size: 13px; color: var(--gris); text-align: center; }
+
+	/* ---------- L'aperçu ---------- */
+
+	#apercu {
+		flex: 1;
+		padding: 24px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 24px;
+		overflow-x: auto;
+	}
+
+	.vide { margin-top: 80px; color: var(--gris); }
+
+	.page {
+		position: relative;
+		width: 210mm;
+		height: 297mm;
+		flex: none;
+		background: var(--fond);
+		box-shadow: 0 2px 12px rgba(0, 0, 0, .15);
+		overflow: hidden;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	body[data-mode="affiche"] .page.planche,
+	body[data-mode="etiquettes"] .page.affiche { display: none; }
+
+	/* ---------- Ce qui est commun aux cartes ---------- */
+
+	.nom-produit { margin: 0; font-weight: 700; line-height: 1.1; text-wrap: balance; }
+	.variete { margin: 0; color: var(--gris); line-height: 1.15; }
+	.prix-produit { margin: 0; line-height: 1; }
+	.prix-produit strong { color: var(--vert); font-weight: 800; white-space: nowrap; }
+	.prix-produit span { color: var(--gris); font-weight: 500; white-space: nowrap; }
+	.bio {
+		margin: 0;
+		display: inline-block;
+		background: var(--vert-clair);
+		color: var(--vert);
+		font-weight: 700;
+		border-radius: 99px;
+		line-height: 1.1;
+	}
+	.photo { display: block; object-fit: contain; background: white; }
+
+	/* ---------- La grande affiche ---------- */
+
+	.affiche { display: flex; flex-direction: column; padding: 14mm 17mm 13mm; }
+
+	.decor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+	.affiche > header { position: relative; text-align: center; padding: 2mm 22mm 9mm; }
+	.affiche h1 { margin: 0; font-size: 30pt; font-weight: 800; line-height: 1.12; text-wrap: balance; }
+	.affiche h1 span { display: block; color: var(--vert); }
+
+	.grille {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+		display: grid;
+		grid-template-columns: repeat(var(--colonnes), minmax(0, 1fr));
+		grid-template-rows: repeat(var(--lignes), minmax(0, 1fr));
+		gap: 4mm;
+		max-height: calc(var(--lignes) * 74mm);
+	}
+
+	.carte {
+		container-type: size;
+		background: white;
+		border: .3mm solid var(--trait);
+		border-radius: 4mm;
+		overflow: hidden;
+	}
+	.carte .interieur {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 2.5cqmin;
+		padding: 6cqmin;
+		text-align: center;
+	}
+	.carte .photo { flex: 1 1 0; min-height: 0; width: 100%; border-radius: 4cqmin; margin-bottom: 1cqmin; }
+	.carte .nom-produit { font-size: 11cqmin; }
+	.carte .variete { font-size: 6.5cqmin; }
+	.carte .prix-produit strong { font-size: 17cqmin; }
+	.carte .prix-produit span { font-size: 8cqmin; margin-left: 1.5cqmin; }
+	.carte .bio { font-size: 7.5cqmin; padding: 1.6cqmin 4cqmin; }
+
+	/* ---------- La planche d'étiquettes : 8 par feuille ---------- */
+
+	.planche {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		grid-template-rows: repeat(4, 1fr);
+		background: white;
+	}
+
+	.etiquette { padding: 5mm; border: 0 dashed #a9b1b0; min-width: 0; min-height: 0; }
+	.etiquette:nth-child(odd) { border-right-width: .3mm; }
+	.etiquette:nth-child(n+3) { border-top-width: .3mm; }
+
+	.etiquette .interieur {
+		height: 100%;
+		display: flex;
+		align-items: center;
+		gap: 5mm;
+		padding: 5mm;
+		background: var(--fond);
+		border: .3mm solid var(--trait);
+		border-radius: 4mm;
+		overflow: hidden;
+	}
+	.etiquette .photo { width: 34mm; height: 100%; flex: none; border-radius: 3mm; }
+	.etiquette .texte {
+		flex: 1; min-width: 0;
+		display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+		gap: 2.2mm;
+	}
+	.etiquette .sans-photo { align-items: center; text-align: center; }
+	.etiquette .nom-produit { font-size: 21pt; }
+	.etiquette .variete { font-size: 11pt; }
+	.etiquette .prix-produit strong { font-size: 36pt; }
+	.etiquette .prix-produit span { display: block; font-size: 14pt; margin-top: 1.5mm; }
+	.etiquette .bio { font-size: 9.5pt; padding: 1.2mm 3mm; }
+
+	/* ---------- L'impression ---------- */
+
+	@page { size: A4 portrait; margin: 0; }
+
+	@media print {
+		body { display: block; background: white; }
+		#reglages { display: none; }
+		#apercu { display: block; padding: 0; overflow: visible; }
+		.page { box-shadow: none; background: white; break-after: page; break-inside: avoid; }
+		.vide { display: none; }
+	}
+</style>
+</head>
+<body data-mode="affiche">
+
+<aside id="reglages">
+	<header>
+		<h1 id="titre"></h1>
+	</header>
+
+	<div class="bloc">
+		<strong>Ce que j'imprime</strong>
+		<div class="choix">
+			<label><input type="radio" name="mode" value="affiche" checked> Une affiche</label>
+			<label><input type="radio" name="mode" value="etiquettes"> Des étiquettes</label>
+		</div>
+	</div>
+
+	<div class="bloc" id="produits">
+		<strong>Les produits sur l'étal</strong>
+		<div class="liens">
+			<button type="button" id="tout-cocher">Tout cocher</button>
+			<button type="button" id="tout-decocher">Tout décocher</button>
+		</div>
+		<div id="liste"></div>
+	</div>
+
+	<div class="bloc">
+		<button type="button" id="imprimer">Imprimer</button>
+		<p id="compte"></p>
+	</div>
+</aside>
+
+<main id="apercu"></main>
+
+<!-- Le décor de l'affiche : feuilles, pétales et fleurs, dessinés pour cet outil. -->
+<template id="decor">
+	<svg class="decor" viewBox="0 0 210 297" aria-hidden="true">
+		<defs>
+			<path id="feuille" d="M0 0 C4 -6 13 -6.5 18 0 C13 6.5 4 6 0 0 Z M2 0 L15 0" stroke="white" stroke-width=".5" stroke-linecap="round"/>
+			<ellipse id="petale" rx="2.1" ry="1"/>
+			<path id="goutte" d="M0 -2.6 C2.6 0 2.2 2.6 0 2.6 C-2.2 2.6 -2.6 0 0 -2.6 Z"/>
+			<g id="fleur">
+				<circle cx="0" cy="-2.4" r="1.5"/><circle cx="2.1" cy="-1.2" r="1.5"/><circle cx="2.1" cy="1.2" r="1.5"/>
+				<circle cx="0" cy="2.4" r="1.5"/><circle cx="-2.1" cy="1.2" r="1.5"/><circle cx="-2.1" cy="-1.2" r="1.5"/>
+				<circle r="1.1" fill="white"/>
+			</g>
+		</defs>
+		<g fill="#9fb8a3">
+			<use href="#feuille" transform="translate(4 62) rotate(-35)"/>
+			<use href="#feuille" transform="translate(196 44) rotate(40) scale(.9)"/>
+			<use href="#feuille" transform="translate(5 214) rotate(25) scale(.8)"/>
+			<use href="#feuille" transform="translate(193 262) rotate(-50)"/>
+			<use href="#fleur" transform="translate(9 150) scale(.9)"/>
+		</g>
+		<g fill="#a5dfc0">
+			<use href="#feuille" transform="translate(22 22) rotate(-20) scale(.9)"/>
+			<use href="#feuille" transform="translate(194 128) rotate(-25) scale(.75)"/>
+			<use href="#feuille" transform="translate(3 112) rotate(50) scale(.7)"/>
+			<use href="#feuille" transform="translate(196 204) rotate(15) scale(.85)"/>
+			<use href="#feuille" transform="translate(10 284) rotate(-15) scale(.8)"/>
+		</g>
+		<g fill="#f4b6a8">
+			<use href="#petale" transform="translate(12 40) rotate(30)"/>
+			<use href="#petale" transform="translate(186 24) rotate(-40)"/>
+			<use href="#petale" transform="translate(203 92) rotate(20)"/>
+			<use href="#petale" transform="translate(6 186) rotate(-30)"/>
+			<use href="#petale" transform="translate(204 172) rotate(60)"/>
+			<use href="#petale" transform="translate(11 252) rotate(15)"/>
+			<use href="#petale" transform="translate(180 288) rotate(-20)"/>
+			<use href="#fleur" transform="translate(201 236) scale(.85)"/>
+			<use href="#fleur" transform="translate(36 10) scale(.7)"/>
+		</g>
+		<g fill="#c4c8f8">
+			<use href="#fleur" transform="translate(10 88)"/>
+			<use href="#fleur" transform="translate(174 12) scale(.8)"/>
+			<use href="#goutte" transform="translate(203 66) rotate(40)"/>
+			<use href="#goutte" transform="translate(8 128) rotate(-30)"/>
+			<use href="#goutte" transform="translate(200 150) rotate(-20) scale(.8)"/>
+			<use href="#goutte" transform="translate(7 236) rotate(45)"/>
+			<use href="#fleur" transform="translate(202 284) scale(.9)"/>
+		</g>
+	</svg>
+</template>
+
+<script type="application/json" id="donnees">__DONNEES__</script>
+
+<script>
+	const donnees = JSON.parse(document.getElementById('donnees').textContent);
+	const produits = donnees.produits;
+
+	const PAR_AFFICHE = 24;
+	const PAR_PLANCHE = 8;
+
+	function creer(balise, classe, texte) {
+		const element = document.createElement(balise);
+		if(classe) element.className = classe;
+		if(texte !== undefined) element.textContent = texte;
+		return element;
+	}
+
+	// Le contenu d'une carte, commun à l'affiche et aux étiquettes.
+	function remplir(interieur, produit, photoACote) {
+		const texte = photoACote ? creer('div', 'texte') : interieur;
+
+		if(produit.photo) {
+			const photo = creer('img', 'photo');
+			photo.alt = '';
+			photo.src = produit.photo;
+			photo.onerror = () => {
+				photo.remove();
+				if(photoACote) texte.classList.add('sans-photo');
+			};
+			interieur.append(photo);
+		} else if(photoACote) {
+			texte.classList.add('sans-photo');
+		}
+
+		texte.append(creer('h2', 'nom-produit', produit.nom));
+		if(produit.variete) texte.append(creer('p', 'variete', produit.variete));
+
+		const prix = creer('p', 'prix-produit');
+		prix.append(creer('strong', '', produit.prix));
+		if(produit.unite) prix.append(creer('span', '', produit.unite));
+		texte.append(prix);
+
+		if(produit.bio) texte.append(creer('p', 'bio', produit.bio));
+		if(photoACote) interieur.append(texte);
+	}
+
+	function pageAffiche(lot) {
+		const page = creer('section', 'page affiche');
+		page.append(document.getElementById('decor').content.cloneNode(true));
+
+		const entete = creer('header');
+		const titre = creer('h1', '', donnees.ferme || donnees.catalogue);
+		if(donnees.ferme) titre.append(creer('span', '', donnees.catalogue));
+		entete.append(titre);
+		page.append(entete);
+
+		const colonnes = lot.length <= 6 ? 2 : (lot.length <= 15 ? 3 : 4);
+		const grille = creer('div', 'grille');
+		grille.style.setProperty('--colonnes', colonnes);
+		grille.style.setProperty('--lignes', Math.ceil(lot.length / colonnes));
+		for(const produit of lot) {
+			const carte = creer('article', 'carte');
+			const interieur = creer('div', 'interieur');
+			remplir(interieur, produit, false);
+			carte.append(interieur);
+			grille.append(carte);
+		}
+		page.append(grille);
+		return page;
+	}
+
+	function pagePlanche(lot) {
+		const page = creer('section', 'page planche');
+		for(const produit of lot) {
+			const etiquette = creer('article', 'etiquette');
+			const interieur = creer('div', 'interieur');
+			remplir(interieur, produit, true);
+			etiquette.append(interieur);
+			page.append(etiquette);
+		}
+		return page;
+	}
+
+	function afficher() {
+		const choisis = produits.filter(produit => produit.coche);
+		const apercu = document.getElementById('apercu');
+		apercu.replaceChildren();
+
+		if(choisis.length === 0) {
+			apercu.append(creer('p', 'vide', 'Cochez au moins un produit pour voir la page.'));
+		}
+		for(let debut = 0; debut < choisis.length; debut += PAR_AFFICHE) {
+			apercu.append(pageAffiche(choisis.slice(debut, debut + PAR_AFFICHE)));
+		}
+		for(let debut = 0; debut < choisis.length; debut += PAR_PLANCHE) {
+			apercu.append(pagePlanche(choisis.slice(debut, debut + PAR_PLANCHE)));
+		}
+
+		const mode = document.body.dataset.mode;
+		const feuilles = Math.ceil(choisis.length / (mode === 'affiche' ? PAR_AFFICHE : PAR_PLANCHE));
+		document.getElementById('compte').textContent =
+			choisis.length + (choisis.length > 1 ? ' produits, ' : ' produit, ') +
+			feuilles + (feuilles > 1 ? ' feuilles A4' : ' feuille A4');
+		document.getElementById('imprimer').disabled = choisis.length === 0;
+	}
+
+	function listerProduits() {
+		const liste = document.getElementById('liste');
+		liste.replaceChildren();
+		for(const produit of produits) {
+			const ligne = creer('label');
+			const case_ = creer('input');
+			case_.type = 'checkbox';
+			case_.checked = produit.coche;
+			case_.addEventListener('change', () => {
+				produit.coche = case_.checked;
+				afficher();
+			});
+			ligne.append(case_, creer('span', 'nom', produit.nom), creer('span', 'prix', produit.prix));
+			liste.append(ligne);
+		}
+	}
+
+	function toutMettre(coche) {
+		for(const produit of produits) produit.coche = coche;
+		listerProduits();
+		afficher();
+	}
+
+	const titre = document.getElementById('titre');
+	titre.textContent = donnees.ferme || 'Étiquettes de marché';
+	titre.append(creer('span', '', donnees.catalogue));
+	document.title = 'Étiquettes – ' + donnees.catalogue;
+
+	for(const bouton of document.querySelectorAll('input[name="mode"]')) {
+		bouton.addEventListener('change', () => {
+			document.body.dataset.mode = bouton.value;
+			afficher();
+		});
+	}
+	document.getElementById('tout-cocher').addEventListener('click', () => toutMettre(true));
+	document.getElementById('tout-decocher').addEventListener('click', () => toutMettre(false));
+	document.getElementById('imprimer').addEventListener('click', () => window.print());
+
+	listerProduits();
+	afficher();
+</script>
+</body>
+</html>

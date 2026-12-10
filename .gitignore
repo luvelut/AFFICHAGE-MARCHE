@@ -1,0 +1,11 @@
+# La clé d'API ne va jamais dans le dépôt.
+configuration.txt
+
+# Données et pages fabriquées à partir de votre structure.
+donnees-brutes.json
+etiquettes.html
+
+# Fichier de suivi du travail avec l'IA.
+NOTES-IA.md
+
+__pycache__/
