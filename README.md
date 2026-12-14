@@ -18,7 +18,7 @@ L'outil **ne modifie rien** dans Ouvretaferme : il ne fait que lire. Il tourne s
 
 ## Ce qu'il vous faut
 
-- Une structure Ouvretaferme que vous administrez, avec l'offre **Gestion** ou **Pilotage** (l'API n'est pas ouverte aux autres).
+- Une structure Ouvretaferme que vous administrez, avec une offre qui donne accès à l'API.
 
 
 ## Installation, pas à pas
@@ -43,7 +43,7 @@ Sinon, installez Python depuis https://www.python.org/downloads/. Sous Windows, 
 
 Dans Ouvretaferme, ouvrez la page **Données → Intégrations** ou **Construire (dans la communauté) - Mes accès API** et cliquez sur « Générer une clé ». Donnez-lui l'accès **Lecture** sur la commercialisation, et **Aucun accès** sur le reste.
 
-La clé ne s'affiche qu'une fois : gardez la page ouverte jusqu'à l'étape suivante. Elle dure un an.
+La clé ne s'affiche qu'une fois : gardez la page ouverte jusqu'à l'étape suivante.
 
 ### 4. Remplir la configuration
 
@@ -89,31 +89,6 @@ L'affiche tient sur une feuille jusqu'à 24 produits ; au-delà, elle continue s
 
 Chaque semaine, relancez simplement le script : il relit les prix du jour dans Ouvretaferme. Vos cases décochées ne sont pas gardées d'une fois sur l'autre.
 
-## Ce que l'outil lit dans Ouvretaferme
-
-Quatre lectures par lancement, toutes avec l'accès `commercialisation:read` :
-
-| Route | Ce qu'elle apporte |
-|---|---|
-| `GET /catalogList` | la liste de vos catalogues actifs |
-| `GET /catalogOfferList` | les produits du catalogue choisi et leur prix |
-| `GET /productList` | le nom, la variété, la photo, la mention bio et l'unité des produits |
-| `GET /unitList` | le nom des unités |
-
-Cet accès ouvre aussi les clients et les ventes, mais l'outil ne les lit pas.
-
-Un lancement compte pour 4 appels (un de plus par tranche de 100 produits). Ouvretaferme en autorise 100 par jour avec l'offre Gestion et 2 000 avec l'offre Pilotage.
-
-Quelques précisions sur ce qui est affiché :
-
-- **Le prix** est celui du catalogue, affiché tel que l'API le rend. La documentation ne dit pas s'il est TTC ou HT : vérifiez-le sur vos premiers tirages.
-- **La mention bio** vient de la fiche du produit : « Bio », ou « En conversion vers le bio ». L'outil n'affiche pas le logo AB, dont l'usage est encadré.
-- **L'unité** : les unités fournies par Ouvretaferme sont affichées avec leur article (« le kg », « la botte », « la pièce »). Une unité que vous avez créée s'affiche telle que vous l'avez nommée.
-- **Les produits décochés d'avance** sont ceux dont l'offre est désactivée dans le catalogue, ou qui ne sont plus actifs.
-- **La photo** est la vignette du produit, de 256 pixels de côté : nette sur une étiquette, pas sur un grand format.
-
-L'API de Ouvretaferme est en bêta : sa [documentation](https://ouvretaferme.gitbook.io/ouvretaferme) fait foi, et l'outil peut demander une retouche si elle change.
-
 ## Si ça ne marche pas
 
 | Message | Que faire |
@@ -122,19 +97,17 @@ L'API de Ouvretaferme est en bêta : sa [documentation](https://ouvretaferme.git
 | « la clé d'API manque » | Collez la clé après `CLE =` dans `configuration.txt`, puis enregistrez. |
 | « l'API a répondu 401 » | La clé est refusée : elle est mal copiée, expirée ou supprimée. Créez-en une nouvelle. |
 | « l'API a répondu 403 » | La clé n'a pas l'accès « Lecture » sur la commercialisation. |
-| « l'API a répondu 429 » | Le plafond d'appels du jour est atteint. Réessayez le lendemain. |
+| « l'API a répondu 429 » | Le plafond d'appels est atteint. Réessayez plus tard. |
 | « cette structure n'a aucun catalogue actif » | Créez un catalogue dans Ouvretaferme et mettez-y vos produits. |
 | « impossible de joindre l'API » | Vérifiez votre connexion à internet. |
 
 Dans Ouvretaferme, la page **Données → Intégrations** montre le journal des appels : il aide à comprendre un refus.
 
+L'API de Ouvretaferme est en bêta : si elle change, l'outil peut demander une retouche. Sa [documentation](https://ouvretaferme.gitbook.io/ouvretaferme) fait foi.
+
 ## Essayer sans toucher à vos vraies données
 
-Ouvretaferme propose une structure de test, avec des données d'exemple : page **Données → Intégrations**, partie « Bac à sable ». Créez-y une clé, puis mettez dans `configuration.txt` :
-
-```
-ADRESSE = https://api.bougetaferme.org/0.1beta
-```
+Ouvretaferme propose une structure de test, avec des données d'exemple : page **Données → Intégrations**, partie « Bac à sable ». Créez-y une clé, puis remplacez dans `configuration.txt` l'adresse de la ligne `ADRESSE` par celle du bac à sable, que donne la [documentation](https://ouvretaferme.gitbook.io/ouvretaferme).
 
 ## Adapter l'outil
 
